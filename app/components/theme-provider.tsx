@@ -1,13 +1,31 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useSyncExternalStore } from 'react';
 
 type Theme = 'dark' | 'light';
+const THEME_CHANGE_EVENT = 'learnvault-theme-change';
 
 const ThemeContext = createContext<{ theme: Theme; toggleTheme: () => void }>({
   theme: 'dark',
   toggleTheme: () => {},
 });
+
+function getStoredTheme(): Theme {
+  return localStorage.getItem('learnvault-theme') === 'light' ? 'light' : 'dark';
+}
+
+function getServerTheme(): Theme {
+  return 'dark';
+}
+
+function subscribeToTheme(onChange: () => void) {
+  window.addEventListener(THEME_CHANGE_EVENT, onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener(THEME_CHANGE_EVENT, onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
 
 function applyTheme(theme: Theme) {
   document.documentElement.classList.remove('dark', 'light');
@@ -15,22 +33,17 @@ function applyTheme(theme: Theme) {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>('dark');
+  const theme = useSyncExternalStore(subscribeToTheme, getStoredTheme, getServerTheme);
 
   useEffect(() => {
-    const stored = localStorage.getItem('shylock-theme') as Theme | null;
-    const initial = stored === 'light' ? 'light' : 'dark';
-    setTheme(initial);
-    applyTheme(initial);
-  }, []);
+    applyTheme(theme);
+  }, [theme]);
 
   const toggleTheme = () => {
-    setTheme(prev => {
-      const next = prev === 'dark' ? 'light' : 'dark';
-      localStorage.setItem('shylock-theme', next);
-      applyTheme(next);
-      return next;
-    });
+    const next = theme === 'dark' ? 'light' : 'dark';
+    localStorage.setItem('learnvault-theme', next);
+    applyTheme(next);
+    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   };
 
   return (

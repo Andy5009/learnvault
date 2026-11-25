@@ -1,132 +1,73 @@
-'use client';
-
-import { useState, useCallback } from 'react';
 import Link from 'next/link';
-import { db } from '../../lib/db';
-import { refreshFromRemote } from '../../lib/data-service';
-import { useOfflineSync } from '../../lib/use-offline-sync';
-import { StatCard, StatCardSkeleton } from '../components/ui/stat-card';
 import { Card } from '../components/ui/card';
-import { IconWallet, IconChart, IconUsers } from '../components/ui/icons';
+const subjects = [
+  {
+    name: 'Data Science',
+    description: 'Explore data, analytics, and ways to tell clear stories.',
+    symbol: '▥',
+    tone: 'text-teal-400',
+  },
+  {
+    name: 'Design',
+    description: 'Learn to create thoughtful and accessible experiences.',
+    symbol: '◈',
+    tone: 'text-orange-400',
+  },
+  {
+    name: 'Programming',
+    description: 'Build practical coding skills one lesson at a time.',
+    symbol: '⌘',
+    tone: 'text-blue-400',
+  },
+  {
+    name: 'Personal Growth',
+    description: 'Find ideas for better habits, focus, and everyday learning.',
+    symbol: '✳',
+    tone: 'text-violet-400',
+  },
+];
 
-export default function DashboardOverview() {
-  const [totalLent, setTotalLent] = useState(0);
-  const [totalProfit, setTotalProfit] = useState(0);
-  const [activeLoansCount, setActiveLoansCount] = useState(0);
-  const [borrowerCount, setBorrowerCount] = useState(0);
-  const [loading, setLoading] = useState(true);
-
-  const fetchStats = useCallback(async () => {
-    try {
-      setLoading(true);
-      await refreshFromRemote();
-
-      const [localLoans, localBorrowers] = await Promise.all([
-        db.loans.toArray(),
-        db.borrowers.toArray(),
-      ]);
-
-      const activeLoans = localLoans.filter(l => l.status === 'Active');
-      const runningPrincipal = activeLoans.reduce(
-        (acc, loan) => acc + Number(loan.remaining_balance ?? loan.principal_amount ?? 0),
-        0
-      );
-      const projectedInterest = activeLoans.reduce((acc, loan) => {
-        const balance = Number(loan.remaining_balance ?? loan.principal_amount ?? 0);
-        const rate = Number(loan.interest_rate || 0);
-        return acc + balance * (rate / 100);
-      }, 0);
-
-      setTotalLent(runningPrincipal);
-      setTotalProfit(projectedInterest);
-      setActiveLoansCount(activeLoans.length);
-      setBorrowerCount(localBorrowers.length);
-    } catch (err) {
-      console.error('Error fetching dashboard stats:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useOfflineSync(fetchStats);
-
+export default function StudentDashboard() {
   return (
     <div className="space-y-8">
-      <div className="animate-fade-in">
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight theme-heading">Portfolio Overview</h1>
-          <p className="theme-muted text-sm mt-1">Summary of your lending portfolio — works offline after first sync</p>
+      <section className="animate-fade-in rounded-3xl border theme-border bg-gradient-to-br from-indigo-500/10 via-transparent to-emerald-500/10 p-6 md:p-10">
+      <span className="text-xs font-semibold tracking-[0.18em] text-indigo-400">YOUR LEARNING SPACE</span>
+      <h1 className="mt-3 text-3xl font-bold tracking-tight theme-heading md:text-4xl">Make room for your next idea.</h1>
+      <p className="mt-3 max-w-2xl theme-muted">
+        Explore practical resources, focused video lessons, and new subjects at your own pace.
+      </p>
+      <Link
+        href="/"
+        className="mt-6 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-500"
+      >
+        Explore the learning library <span aria-hidden="true">→</span>
+      </Link>
+      </section>
+
+      <section aria-labelledby="subjects-heading">
+      <div className="mb-4">
+        <h2 id="subjects-heading" className="text-xl font-semibold theme-heading">Choose a subject</h2>
+        <p className="mt-1 text-sm theme-muted">Start with something you are curious about.</p>
       </div>
-
-      {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          {[0, 1, 2, 3].map(i => (
-            <StatCardSkeleton key={i} />
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <StatCard
-            label="Capital On Street"
-            value={`E ${totalLent.toLocaleString()}`}
-            icon={<IconWallet className="w-5 h-5" />}
-            accent="indigo"
-          />
-          <StatCard
-            label="Projected Margin"
-            value={`E ${totalProfit.toLocaleString()}`}
-            icon={<IconChart className="w-5 h-5" />}
-            accent="emerald"
-            delay={1}
-          />
-          <StatCard
-            label="Active Loans"
-            value={activeLoansCount}
-            icon={<IconWallet className="w-5 h-5" />}
-            accent="amber"
-            delay={2}
-          />
-          <StatCard
-            label="Total Borrowers"
-            value={borrowerCount}
-            icon={<IconUsers className="w-5 h-5" />}
-            accent="rose"
-            delay={3}
-          />
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-fade-in-delay-2">
-        <Link href="/dashboard/loans" className="group">
-          <Card className="hover:border-indigo-500/30 transition-all duration-300 cursor-pointer h-full">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-xl bg-indigo-500/10 text-indigo-400 group-hover:bg-indigo-500/20 transition-colors">
-                <IconWallet className="w-6 h-6" />
-              </div>
-              <div>
-                <h3 className="font-semibold theme-heading group-hover:text-indigo-500 dark:group-hover:text-indigo-300 transition-colors">
-                  Issue a Loan
-                </h3>
-                <p className="text-sm theme-muted mt-0.5">Release capital and track repayments</p>
-              </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {subjects.map(subject => (
+          <Card key={subject.name} className="flex items-start gap-4">
+            <span className={`text-2xl ${subject.tone}`} aria-hidden="true">{subject.symbol}</span>
+            <div>
+              <h3 className="font-semibold theme-heading">{subject.name}</h3>
+              <p className="mt-1 text-sm theme-muted">{subject.description}</p>
             </div>
           </Card>
-        </Link>
-        <Link href="/dashboard/borrowers" className="group">
-          <Card className="hover:border-emerald-500/30 transition-all duration-300 cursor-pointer h-full">
-            <div className="flex items-center gap-4">
-              <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-400 group-hover:bg-emerald-500/20 transition-colors">
-                <IconUsers className="w-6 h-6" />
-              </div>
-              <div>
-                <h3 className="font-semibold theme-heading group-hover:text-emerald-600 dark:group-hover:text-emerald-300 transition-colors">
-                  Add Borrower
-                </h3>
-                <p className="text-sm theme-muted mt-0.5">Register a new client profile</p>
-              </div>
-            </div>
-          </Card>
-        </Link>
+        ))}
       </div>
+      </section>
+
+      <Card>
+      <h2 className="text-lg font-semibold theme-heading">Learn at your own pace</h2>
+      <p className="mt-2 text-sm theme-muted">
+        Browse the library whenever you are ready, find a lesson that fits your goals, and keep building your skills step by step.
+      </p>
+      </Card>
     </div>
   );
 }

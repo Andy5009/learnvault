@@ -1,4 +1,4 @@
-// @ts-ignore
+// @ts-expect-error next-pwa does not ship TypeScript declarations
 import nextPWA from 'next-pwa';
 
 const withPWA = nextPWA({
