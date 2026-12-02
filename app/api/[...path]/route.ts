@@ -38,7 +38,8 @@ function methodsForPath(path: string) {
 }
 
 async function proxyToFlask(request: Request) {
-  const path = new URL(request.url).pathname.slice('/api/'.length);
+  const requestUrl = new URL(request.url);
+  const path = requestUrl.pathname.slice('/api/'.length);
   const methods = methodsForPath(path);
 
   if (!methods) {
@@ -56,7 +57,7 @@ async function proxyToFlask(request: Request) {
 
   try {
     const backendUrl = process.env.FLASK_API_URL || 'http://127.0.0.1:5000';
-    const upstream = await fetch(new URL(`/api/${path}`, backendUrl), {
+    const upstream = await fetch(new URL(`/api/${path}${requestUrl.search}`, backendUrl), {
       method: request.method,
       headers,
       body: request.method === 'GET' ? undefined : await request.arrayBuffer(),
@@ -64,13 +65,19 @@ async function proxyToFlask(request: Request) {
       redirect: 'manual',
     });
     const responseHeaders = new Headers({ 'cache-control': 'no-store' });
-    const upstreamContentType = upstream.headers.get('content-type');
-    const setCookie = upstream.headers.get('set-cookie');
-    if (upstreamContentType) responseHeaders.set('content-type', upstreamContentType);
-    if (setCookie) responseHeaders.set('set-cookie', setCookie);
-    const body = await upstream.text();
+    for (const name of [
+      'content-type',
+      'content-disposition',
+      'content-security-policy',
+      'x-content-type-options',
+      'set-cookie',
+    ]) {
+      const value = upstream.headers.get(name);
+      if (value) responseHeaders.set(name, value);
+    }
+    const body = await upstream.arrayBuffer();
 
-    return new Response(body || null, {
+    return new Response(body.byteLength ? body : null, {
       status: upstream.status,
       headers: responseHeaders,
     });

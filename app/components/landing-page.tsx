@@ -19,15 +19,17 @@ type ResourceSectionProps = {
 const featuredSubjects = [
   { name: 'Programming', symbol: '</>', tone: 'blue' },
   { name: 'Mathematics', symbol: '∑', tone: 'violet' },
-  { name: 'Networking', symbol: '⌁', tone: 'teal' },
-  { name: 'Database Systems', symbol: '▤', tone: 'orange' },
+  { name: 'Business Studies', symbol: '▦', tone: 'teal' },
+  { name: 'Graphic Design', symbol: '◈', tone: 'orange' },
+  { name: 'Information Technology', symbol: '⌘', tone: 'blue' },
 ];
 
 const previewResources: PublicResource[] = [
-  { resource_id: -1, title: 'Java Basics for Beginners', subject_name: 'Programming', level_name: 'Beginner', type_name: 'PDF', description: 'Learn the fundamentals of Java with clear examples and practical exercises.', instructor: 'LearnVault' },
-  { resource_id: -2, title: 'Calculus Study Guide', subject_name: 'Mathematics', level_name: 'Intermediate', type_name: 'Study guide', description: 'Step-by-step explanations to practise derivatives and solutions.', instructor: 'LearnVault' },
-  { resource_id: -3, title: 'Computer Networks Overview', subject_name: 'Networking', level_name: 'Beginner', type_name: 'Notes', description: 'Understand how networks work and explore essential protocols.', instructor: 'LearnVault' },
-  { resource_id: -4, title: 'SQL Fundamentals', subject_name: 'Database Systems', level_name: 'Beginner', type_name: 'Video', description: 'Learn to write and manage SQL queries with confidence.', instructor: 'LearnVault' },
+  { resource_id: -1, title: 'Java Basics for Beginners', subject_name: 'Programming', level_name: 'Beginner', type_name: 'PDF', description: 'Learn the fundamentals of Java with clear examples and practical exercises.', instructor: 'LearnVault', files: [] },
+  { resource_id: -2, title: 'Calculus Study Guide', subject_name: 'Mathematics', level_name: 'Intermediate', type_name: 'HTML lesson', description: 'Step-by-step explanations to practise derivatives and solutions.', instructor: 'LearnVault', files: [] },
+  { resource_id: -3, title: 'Starting a Small Business', subject_name: 'Business Studies', level_name: 'Beginner', type_name: 'PDF', description: 'Explore planning, budgeting and the basics of running a small business.', instructor: 'LearnVault', files: [] },
+  { resource_id: -4, title: 'Design Principles for Beginners', subject_name: 'Graphic Design', level_name: 'Beginner', type_name: 'HTML lesson', description: 'Learn about layout, contrast, colour and clear visual communication.', instructor: 'LearnVault', files: [] },
+  { resource_id: -5, title: 'Computer Hardware Essentials', subject_name: 'Information Technology', level_name: 'Intermediate', type_name: 'Video', description: 'An introduction to computer components and how they work together.', instructor: 'LearnVault', files: [] },
 ];
 
 export function subjectCoverClass(name: string) {
@@ -241,7 +243,8 @@ type PublicResourcesPageProps = {
   setSubject: (subject: string) => void;
   level: string;
   setLevel: (level: string) => void;
-  onOpenResource: (resource: PublicResource) => void;
+  isAuthenticated: boolean;
+  onRequireLogin: () => void;
 };
 
 export function PublicResourcesPage({
@@ -251,12 +254,18 @@ export function PublicResourcesPage({
   setSubject,
   level,
   setLevel,
-  onOpenResource,
+  isAuthenticated,
+  onRequireLogin,
 }: PublicResourcesPageProps) {
   const [items, setItems] = useState<PublicResource[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
+  const [instructor, setInstructor] = useState('All instructors');
+  const [resourceType, setResourceType] = useState('All types');
+  const [selectedResource, setSelectedResource] = useState<PublicResource | null>(null);
+  const [fileMessage, setFileMessage] = useState('');
+  const [downloadingFile, setDownloadingFile] = useState<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -273,11 +282,60 @@ export function PublicResourcesPage({
   const displayedItems = isPreview ? previewResources : items;
   const subjects = [...new Set([...featuredSubjects.map(item => item.name), ...items.map(item => item.subject_name)])].sort();
   const levels = [...new Set(displayedItems.flatMap(item => item.level_name ? [item.level_name] : []))].sort();
+  const instructors = [...new Set(displayedItems.flatMap(item => item.instructor ? [item.instructor] : []))].sort();
+  const types = [...new Set(displayedItems.map(item => item.type_name).filter(Boolean))].sort();
   const filteredItems = displayedItems.filter(item =>
     (subject === 'All subjects' || item.subject_name === subject)
     && (level === 'All levels' || item.level_name === level)
-    && `${item.title} ${item.subject_name} ${item.type_name} ${item.description ?? ''}`.toLowerCase().includes(query.toLowerCase()),
+    && (instructor === 'All instructors' || item.instructor === instructor)
+    && (resourceType === 'All types' || item.type_name === resourceType)
+    && item.title.toLowerCase().includes(query.trim().toLowerCase()),
   );
+
+  const viewFile = (resource: PublicResource, file: NonNullable<PublicResource['files']>[number]) => {
+    if (!isAuthenticated) {
+      onRequireLogin();
+      return;
+    }
+    const tab = window.open(`/api/resources/${resource.resource_id}/files/${file.file_id}/view`, '_blank');
+    if (tab) tab.opener = null;
+    else setFileMessage('Your browser blocked the resource preview. Allow pop-ups and try again.');
+  };
+
+  const downloadFile = async (resource: PublicResource, file: NonNullable<PublicResource['files']>[number]) => {
+    if (!isAuthenticated) {
+      onRequireLogin();
+      return;
+    }
+    if (!resource.can_download) {
+      setFileMessage('Downloads are not permitted for this resource. You can still view it online.');
+      return;
+    }
+    setDownloadingFile(file.file_id);
+    setFileMessage('');
+    try {
+      const response = await fetch(`/api/resources/${resource.resource_id}/files/${file.file_id}`, { cache: 'no-store' });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({})) as { error?: string };
+        setFileMessage(result.error ?? 'This resource could not be downloaded.');
+        return;
+      }
+      const objectUrl = URL.createObjectURL(await response.blob());
+      const anchor = document.createElement('a');
+      const disposition = response.headers.get('content-disposition');
+      const filename = disposition?.match(/filename="?([^";]+)"?/i)?.[1] ?? file.file_name;
+      anchor.href = objectUrl;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    } catch {
+      setFileMessage('Unable to reach the download service. Please try again.');
+    } finally {
+      setDownloadingFile(null);
+    }
+  };
 
   return (
     <>
@@ -296,19 +354,22 @@ export function PublicResourcesPage({
           <option>All levels</option>
           {levels.map(name => <option key={name}>{name}</option>)}
         </select>
-        <button className="outline-button compact" onClick={() => { setQuery(''); setSubject('All subjects'); setLevel('All levels'); }}>Reset filters</button>
+        <select aria-label="Filter by instructor" value={instructor} onChange={event => setInstructor(event.target.value)}>
+          <option>All instructors</option>
+          {instructors.map(name => <option key={name}>{name}</option>)}
+        </select>
+        <select aria-label="Filter by resource type" value={resourceType} onChange={event => setResourceType(event.target.value)}>
+          <option>All types</option>
+          {types.map(name => <option key={name}>{name}</option>)}
+        </select>
+        <button className="outline-button compact" onClick={() => { setQuery(''); setSubject('All subjects'); setLevel('All levels'); setInstructor('All instructors'); setResourceType('All types'); }}>Reset filters</button>
       </div>
-      {!loading && !error && isPreview && <p className="home-preview-note">Sample resources are shown for preview only; published library content will replace them.</p>}
-      {loading ? (
-        <p className="home-message" role="status">Loading approved resources…</p>
-      ) : error ? (
-        <div className="home-message home-message-error" role="alert">
-          <span>{error}</span>
-          <button className="home-text-link" onClick={() => { setLoading(true); setError(''); setRetry(value => value + 1); }}>Try again</button>
-        </div>
-      ) : filteredItems.length === 0 ? (
+      {!loading && isPreview && <p className="home-preview-note">{error ? 'Live resources are unavailable. Clearly labelled sample listings are shown below.' : 'Sample resources are shown for preview only; published library content will replace them.'}</p>}
+      {loading && <p className="home-message" role="status">Loading approved resources…</p>}
+      {!loading && error && <div className="home-message home-message-error" role="alert"><span>{error}</span><button className="home-text-link" onClick={() => { setLoading(true); setError(''); setRetry(value => value + 1); }}>Try again</button></div>}
+      {!loading && filteredItems.length === 0 ? (
         <div className="empty-state"><span>⌕</span><h3>{isPreview ? 'No sample resources match this filter' : 'No approved resources found'}</h3><p>Try a different search or subject.</p></div>
-      ) : (
+      ) : !loading ? (
         <div className="resource-grid resource-grid-full">
           {filteredItems.map((item, index) => (
             <article className="resource-card" key={item.resource_id}>
@@ -321,14 +382,35 @@ export function PublicResourcesPage({
                 <p>{item.description || 'An approved learning resource from the LearnVault library.'}</p>
                 <div className="resource-foot">
                   <span className="instructor">{item.instructor || 'LearnVault resource'}</span>
-                  <button className="icon-button" aria-label={`Open ${item.title}`} onClick={() => onOpenResource(item)}>↗</button>
+                  <button className="icon-button" aria-label={`Open ${item.title}`} onClick={() => { setSelectedResource(item); setFileMessage(''); }}>↗</button>
                 </div>
               </div>
             </article>
           ))}
         </div>
-      )}
+      ) : null}
       {!loading && !error && <div className="results-line">Showing <strong>{filteredItems.length} {isPreview ? 'sample previews' : 'approved resources'}</strong></div>}
+      {selectedResource && <div className="modal-backdrop" role="presentation" onClick={() => setSelectedResource(null)}>
+        <section className="resource-modal" role="dialog" aria-modal="true" aria-labelledby="public-resource-title" onClick={event => event.stopPropagation()}>
+          <button className="modal-close" aria-label="Close resource details" onClick={() => setSelectedResource(null)}>×</button>
+          <span className="section-kicker">{selectedResource.type_name}</span>
+          <h2 id="public-resource-title">{selectedResource.title}</h2>
+          <p>{selectedResource.description || 'An approved learning resource from the LearnVault library.'}</p>
+          <div className="card-meta"><span>{selectedResource.subject_name}</span><span>{selectedResource.level_name || 'Level not specified'}</span></div>
+          <p>Instructor: {selectedResource.instructor || 'LearnVault resource'}</p>
+          {selectedResource.files?.length ? <div className="public-resource-files">
+            <strong>Learning materials</strong>
+            {selectedResource.files.map(file => <div className="public-resource-file" key={file.file_id}>
+              <span>{file.file_name} <small>{file.file_type}</small></span>
+              <button className="outline-button compact" onClick={() => viewFile(selectedResource, file)}>View</button>
+              {selectedResource.can_download
+                ? <button className="primary-button compact" disabled={downloadingFile === file.file_id} onClick={() => void downloadFile(selectedResource, file)}>{downloadingFile === file.file_id ? 'Downloading…' : 'Download'}</button>
+                : <span className="download-denied">Downloads not permitted</span>}
+            </div>)}
+          </div> : <p className="home-inline-note">{isPreview ? 'Sample listing only. An administrator must attach an approved PDF or HTML lesson before it can be viewed.' : 'No approved PDF or HTML file is attached to this resource yet.'}</p>}
+          {fileMessage && <p className="home-message-error" role="alert">{fileMessage}</p>}
+        </section>
+      </div>}
     </>
   );
 }
@@ -339,9 +421,12 @@ type PublicSubjectsPageProps = {
 
 export function PublicSubjectsPage({ onExploreSubject }: PublicSubjectsPageProps) {
   const [subjects, setSubjects] = useState<PublicSubject[]>([]);
+  const [resources, setResources] = useState<PublicResource[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
+  const [resourcesLoading, setResourcesLoading] = useState(true);
+  const [resourceCountError, setResourceCountError] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -354,6 +439,15 @@ export function PublicSubjectsPage({ onExploreSubject }: PublicSubjectsPageProps
     return () => { active = false; };
   }, [retry]);
 
+  useEffect(() => {
+    let active = true;
+    fetchPublicItems<PublicResource>('resources')
+      .then(items => { if (active) setResources(items); })
+      .catch(() => { if (active) setResourceCountError(true); })
+      .finally(() => { if (active) setResourcesLoading(false); });
+    return () => { active = false; };
+  }, []);
+
   const isPreview = subjects.length === 0;
   const displayedSubjects: PublicSubject[] = isPreview
     ? featuredSubjects.map((subject, index) => ({
@@ -362,6 +456,7 @@ export function PublicSubjectsPage({ onExploreSubject }: PublicSubjectsPageProps
       description: 'Sample subject for previewing the LearnVault library.',
     }))
     : subjects;
+  const countItems = isPreview && resources.length === 0 && !resourcesLoading && !resourceCountError ? previewResources : resources;
 
   return (
     <section className="public-section-page">
@@ -370,29 +465,22 @@ export function PublicSubjectsPage({ onExploreSubject }: PublicSubjectsPageProps
         <h1>Browse subjects</h1>
         <p>Explore active subjects and find approved materials for your next step.</p>
       </div>
-      {loading ? (
-        <p className="home-message" role="status">Loading subjects…</p>
-      ) : error ? (
-        <div className="home-message home-message-error" role="alert">
-          <span>{error}</span>
-          <button className="home-text-link" onClick={() => { setLoading(true); setError(''); setRetry(value => value + 1); }}>Try again</button>
+      {loading ? <p className="home-message" role="status">Loading subjects…</p> : <>
+        {error && <div className="home-message home-message-error" role="alert"><span>{error}</span><button className="home-text-link" onClick={() => { setLoading(true); setError(''); setRetry(value => value + 1); }}>Try again</button></div>}
+        {isPreview && <p className="home-preview-note">{error ? 'Live subjects are unavailable. Clearly labelled sample categories are shown below.' : 'Example subjects are shown for preview. Add active subjects from the admin portal to replace them.'}</p>}
+        <div className="subject-directory">
+          {displayedSubjects.map(subject => (
+            <button className="subject-directory-card" key={subject.subject_id} onClick={() => onExploreSubject(subject.subject_name)}>
+              <span className={`subject-directory-cover ${subjectCoverClass(subject.subject_name)}`} aria-hidden="true" />
+              <span className={`stat-icon ${subjectTone(subject.subject_name)}`}>{subjectSymbol(subject.subject_name)}</span>
+              <strong>{subject.subject_name}</strong>
+              <span>{subject.description || 'Explore approved learning materials in this subject.'}</span>
+              <small className="subject-resource-count">{resourcesLoading ? 'Counting resources…' : resourceCountError ? 'Resource count unavailable' : `${countItems.filter(item => item.subject_id === subject.subject_id || item.subject_name.toLowerCase() === subject.subject_name.toLowerCase()).length} ${isPreview && resources.length === 0 ? 'sample resources' : 'resources'}`}</small>
+              <small>View resources →</small>
+            </button>
+          ))}
         </div>
-      ) : (
-        <>
-          {isPreview && <p className="home-preview-note">Example subjects are shown for preview. Add active subjects from the admin portal to replace them.</p>}
-          <div className="subject-directory">
-            {displayedSubjects.map(subject => (
-              <button className="subject-directory-card" key={subject.subject_id} onClick={() => onExploreSubject(subject.subject_name)}>
-                <span className={`subject-directory-cover ${subjectCoverClass(subject.subject_name)}`} aria-hidden="true" />
-                <span className={`stat-icon ${subjectTone(subject.subject_name)}`}>{subjectSymbol(subject.subject_name)}</span>
-                <strong>{subject.subject_name}</strong>
-                <span>{subject.description || 'Explore approved learning materials in this subject.'}</span>
-                <small>View resources →</small>
-              </button>
-            ))}
-          </div>
-        </>
-      )}
+      </>}
     </section>
   );
 }

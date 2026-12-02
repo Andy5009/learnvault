@@ -107,7 +107,7 @@ def list_resources():
         is_admin = user is not None and user["role_name"] == "admin"
 
     status_filter = request.args.get("status")
-    if status_filter and not is_admin:
+    if status_filter and not is_admin and status_filter != "approved":
         raise ApiError("Only administrators may filter unpublished resources.", 403)
     if status_filter and status_filter not in RESOURCE_STATUSES:
         raise ApiError("Invalid resource status.", 400)
@@ -141,6 +141,11 @@ def list_resources():
         )
         for item in items:
             item["files"] = files_by_resource[item["resource_id"]]
+            item["can_download"] = (
+                item["allow_download_override"]
+                if item["allow_download_override"] is not None
+                else item["allow_download"]
+            )
             if not is_admin:
                 item.pop("allow_download", None)
                 item.pop("allow_download_override", None)
