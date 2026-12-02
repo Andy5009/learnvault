@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" fill="none">
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1200" y2="480" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#193B70"/>
+      <stop offset="1" stop-color="#526EB8"/>
+    </linearGradient>
+    <linearGradient id="router" x1="701" y1="181" x2="1017" y2="341" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F5F7FF"/>
+      <stop offset="1" stop-color="#C8D6F4"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#background)" d="M0 0h1200v480H0z"/>
+  <circle cx="147" cy="93" r="213" fill="#8AB3F2" opacity=".16"/>
+  <circle cx="1113" cy="421" r="259" fill="#171F59" opacity=".25"/>
+  <g stroke="#D7E5FF" stroke-linecap="round" stroke-width="5" opacity=".57">
+    <path d="m178 117 185 87-93 147 207-6 79-165"/>
+    <path d="m363 204 112 141m-205 6-92 35m392-206 104-47"/>
+    <path d="M655 112v68m0-68-42-43m42 43 43-43"/>
+  </g>
+  <g fill="#D8E6FF" stroke="#799BE3" stroke-width="4">
+    <circle cx="178" cy="117" r="21"/>
+    <circle cx="363" cy="204" r="22"/>
+    <circle cx="270" cy="351" r="22"/>
+    <circle cx="477" cy="345" r="22"/>
+    <circle cx="556" cy="180" r="22"/>
+    <circle cx="655" cy="112" r="22"/>
+    <circle cx="160" cy="386" r="18"/>
+  </g>
+  <g>
+    <rect x="692" y="178" width="367" height="161" rx="28" fill="url(#router)" stroke="#E5EDFF" stroke-width="4"/>
+    <rect x="717" y="203" width="317" height="111" rx="16" fill="#233A71"/>
+    <circle cx="753" cy="258" r="11" fill="#91E1CF"/>
+    <circle cx="790" cy="258" r="11" fill="#F4CF82"/>
+    <circle cx="827" cy="258" r="11" fill="#9EAEFF"/>
+    <path d="M880 244h115m-115 29h79" stroke="#C3D4FF" stroke-linecap="round" stroke-width="8" opacity=".75"/>
+    <path d="M752 177v-46m-25 5 25-27 25 27m145 69v-46m-25 5 25-27 25 27" stroke="#E9F0FF" stroke-linecap="round" stroke-linejoin="round" stroke-width="6"/>
+  </g>
+  <path d="M100 260h39m-20-20v40M538 400h34m-17-17v34" stroke="#EAF0FF" stroke-linecap="round" stroke-width="5" opacity=".8"/>
+</svg>

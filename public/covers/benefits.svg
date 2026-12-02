@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 320" fill="none">
+  <defs>
+    <linearGradient id="outline" x1="52" y1="39" x2="315" y2="285" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C3A6FF"/>
+      <stop offset=".55" stop-color="#9565F3"/>
+      <stop offset="1" stop-color="#7B55D7"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(0 145 -155 0 184 154)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8052E8" stop-opacity=".36"/>
+      <stop offset="1" stop-color="#8052E8" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft-glow" x="14" y="7" width="337" height="307" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+  <ellipse cx="184" cy="163" rx="155" ry="145" fill="url(#glow)"/>
+  <g stroke="url(#outline)" stroke-linecap="round" stroke-linejoin="round" stroke-width="5" filter="url(#soft-glow)">
+    <path d="m55 204 122 62 128-64v39c-83 47-175 48-250 0v-37Z" fill="#121D43" fill-opacity=".72"/>
+    <path d="m67 194 110 56 116-57"/>
+    <path d="M67 213v28m230-40v38M177 266v31"/>
+    <path d="m76 163 101 52 107-53v29c-67 39-145 39-208 0v-28Z" fill="#182249" fill-opacity=".74"/>
+    <path d="m87 153 90 47 97-47"/>
+    <path d="m93 126 84 44 89-45v25c-56 33-121 35-173 1v-25Z" fill="#202354" fill-opacity=".82"/>
+    <path d="m39 83 139-59 145 60-144 65L39 83Z" fill="#211D5A" fill-opacity=".84"/>
+    <path d="M82 102v27c52 34 113 35 171 0v-27"/>
+    <path d="M323 84v54"/>
+    <path d="M314 143h18m-9-5v11"/>
+  </g>
+  <circle cx="61" cy="112" r="7" fill="#B99AFF"/>
+  <circle cx="308" cy="171" r="5" fill="#A987F3"/>
+</svg>

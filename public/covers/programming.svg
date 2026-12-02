@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" fill="none">
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1200" y2="480" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#132858"/>
+      <stop offset="1" stop-color="#6046A8"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="635" y1="95" x2="1065" y2="375" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1B2F5A"/>
+      <stop offset="1" stop-color="#101A37"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#background)" d="M0 0h1200v480H0z"/>
+  <circle cx="142" cy="104" r="220" fill="#8068D5" opacity=".18"/>
+  <circle cx="1105" cy="412" r="250" fill="#A593EF" opacity=".2"/>
+  <path d="M0 367 257 185l211 139 220-177 207 159 305-229v403H0V367Z" fill="#0D1C3C" opacity=".3"/>
+  <g stroke="#B5A4FF" stroke-linecap="round" stroke-width="3" opacity=".35">
+    <path d="M84 84h112v42H84zM196 105h72v67h-72M270 172h93M95 126v85h86M181 211h105v56"/>
+    <circle cx="84" cy="84" r="7" fill="#B5A4FF"/>
+    <circle cx="363" cy="172" r="7" fill="#B5A4FF"/>
+    <circle cx="286" cy="267" r="7" fill="#B5A4FF"/>
+  </g>
+  <g>
+    <rect x="600" y="66" width="510" height="334" rx="24" fill="#0A1530" stroke="#C1B5F8" stroke-opacity=".72" stroke-width="4"/>
+    <rect x="622" y="89" width="466" height="287" rx="13" fill="url(#screen)"/>
+    <path d="M622 126h466" stroke="#6878A5" stroke-opacity=".45" stroke-width="2"/>
+    <circle cx="649" cy="108" r="6" fill="#FFB2B4"/>
+    <circle cx="671" cy="108" r="6" fill="#F4D38D"/>
+    <circle cx="693" cy="108" r="6" fill="#91D9C7"/>
+    <g font-family="Consolas,monospace" font-size="24" font-weight="600">
+      <text x="659" y="176" fill="#D6C8FF">&lt;code&gt;</text>
+      <text x="691" y="222" fill="#8CE0D2">const</text>
+      <text x="776" y="222" fill="#E8EDFF"> learn = () =&gt; {</text>
+      <text x="706" y="267" fill="#F1C784">return</text>
+      <text x="792" y="267" fill="#E8EDFF"> new ideas;</text>
+      <text x="691" y="312" fill="#D6C8FF">};</text>
+    </g>
+    <path d="m782 400 30 35h86l30-35" fill="#B8AAEF"/>
+    <path d="M748 435h215" stroke="#E3DCFF" stroke-linecap="round" stroke-width="9"/>
+  </g>
+  <path d="M520 144h28m-14-14v28M463 336h21m-10-10v20" stroke="#E0D9FF" stroke-linecap="round" stroke-width="5" opacity=".8"/>
+</svg>
